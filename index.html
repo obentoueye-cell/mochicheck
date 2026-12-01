@@ -1,415 +1,130 @@
-<!DOCTYPE html>
-<html lang="ja">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>モチが悪い原因、技術だけで終わらせてない？｜施術前チェック診断</title>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    font-family: 'Noto Sans JP', sans-serif;
-    min-height: 100vh;
-    background: linear-gradient(160deg, #c8e8f5 0%, #a8d4ee 40%, #7ab8e0 100%);
-    padding: 20px 16px 40px;
-    position: relative;
-    overflow-x: hidden;
-  }
-
-  .bubble-container {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 0;
-    overflow: hidden;
-  }
-  .bubble {
-    position: absolute;
-    bottom: -10%;
-    border-radius: 50%;
-    background: rgba(255,255,255,0.25);
-    border: 1px solid rgba(255,255,255,0.4);
-    animation: rise linear infinite;
-  }
-  @keyframes rise {
-    0%   { transform: translateY(0) scale(0.5); opacity: 0; }
-    20%  { opacity: 0.4; }
-    80%  { opacity: 0.3; }
-    100% { transform: translateY(-110vh) scale(1); opacity: 0; }
-  }
-
-  .card {
-    max-width: 480px;
-    margin: 0 auto;
-    background: rgba(255,255,255,0.93);
-    border-radius: 24px;
-    overflow: hidden;
-    box-shadow: 0 8px 40px rgba(0,80,160,0.15);
-    position: relative;
-    z-index: 1;
-    opacity: 0;
-    transform: translateY(20px);
-    animation: fadeUp 0.6s ease forwards 0.1s;
-  }
-  @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
-
-  .header {
-    background: linear-gradient(135deg, #1a6db5 0%, #3a9bd5 50%, #5cc8f0 100%);
-    padding: 36px 24px 40px;
-    text-align: center;
-    position: relative;
-  }
-  .header::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0; right: 0;
-    height: 24px;
-    background: rgba(255,255,255,0.93);
-    border-radius: 50% 50% 0 0 / 100% 100% 0 0;
-  }
-  .header-sub {
-    color: rgba(255,255,255,0.85);
-    font-size: 12px;
-    letter-spacing: 0.1em;
-    margin-bottom: 10px;
-    font-weight: 500;
-  }
-  .header-title {
-    color: #fff;
-    font-size: 24px;
-    font-weight: 900;
-    line-height: 1.5;
-    text-shadow: 0 2px 12px rgba(0,60,120,0.3);
-  }
-  .header-desc {
-    color: rgba(255,255,255,0.8);
-    font-size: 12px;
-    margin-top: 12px;
-  }
-
-  .score-bar { padding: 20px 24px 12px; border-bottom: 1px solid #e8f0f8; }
-  .score-text { font-size: 13px; color: #3a7dc9; font-weight: 700; margin-bottom: 8px; text-align: right; }
-  .progress-outer { height: 8px; background: #dceeff; border-radius: 99px; overflow: hidden; }
-  .progress-inner { height: 100%; background: linear-gradient(90deg, #3a9bd5, #1a6db5); border-radius: 99px; transition: width 0.4s ease; width: 0%; }
-
-  .section { padding: 22px 20px 8px; }
-  .section:not(:last-of-type) { border-bottom: 1px solid #e8f0f8; }
-  .section-title {
-    font-size: 15px;
-    font-weight: 900;
-    color: #1a3a6b;
-    margin-bottom: 14px;
-    padding-left: 2px;
-    border-left: 4px solid #3a9bd5;
-    padding-left: 10px;
-  }
-
-  .check-item {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 14px;
-    border-radius: 12px;
-    cursor: pointer;
-    margin-bottom: 8px;
-    background: #f5f9ff;
-    border: 1.5px solid transparent;
-    transition: all 0.2s ease;
-    user-select: none;
-  }
-  .check-item:hover { background: #edf4ff; }
-  .check-item.active { background: #e8f4ff; border-color: #3a9bd5; }
-  .checkbox {
-    width: 24px; height: 24px; border-radius: 6px;
-    border: 2px solid #a8c8e8;
-    display: flex; align-items: center; justify-content: center;
-    flex-shrink: 0; transition: all 0.2s ease; background: #fff;
-  }
-  .check-item.active .checkbox { background: linear-gradient(135deg, #3a9bd5, #1a6db5); border-color: #1a6db5; }
-  .checkmark { color: #fff; font-size: 14px; font-weight: 900; display: none; }
-  .check-item.active .checkmark { display: block; }
-  .item-main { font-size: 14px; font-weight: 700; color: #1a3a6b; line-height: 1.5; }
-
-  .submit-btn {
-    display: block;
-    width: calc(100% - 40px);
-    margin: 24px 20px 8px;
-    padding: 16px;
-    background: linear-gradient(135deg, #1a6db5, #3a9bd5);
-    color: #fff; border: none; border-radius: 14px;
-    font-size: 17px; font-weight: 900; cursor: pointer;
-    letter-spacing: 0.05em;
-    box-shadow: 0 4px 20px rgba(26,109,181,0.4);
-    font-family: 'Noto Sans JP', sans-serif;
-    transition: transform 0.1s, box-shadow 0.1s;
-  }
-  .submit-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 24px rgba(26,109,181,0.5); }
-  .submit-btn:active { transform: translateY(0); }
-  .submit-note { text-align: center; font-size: 12px; color: #7a9ac0; margin-bottom: 20px; }
-
-  .result-wrap { padding: 32px 24px; text-align: center; display: none; }
-  .score-circle-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 20px; }
-  .score-circle {
-    width: 100px; height: 100px; border-radius: 50%;
-    border: 4px solid #3a9bd5;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: #f5f9ff;
-  }
-  .score-num { font-size: 36px; font-weight: 900; color: #1a3a6b; line-height: 1; }
-  .score-label-sm { font-size: 13px; color: #7a9ac0; font-weight: 500; }
-  .score-tag { color: #fff; font-size: 12px; font-weight: 700; padding: 4px 14px; border-radius: 99px; letter-spacing: 0.08em; }
-  .result-range { font-size: 15px; font-weight: 700; margin-bottom: 6px; letter-spacing: 0.05em; }
-  .result-label { font-size: 20px; font-weight: 900; color: #1a3a6b; margin-bottom: 18px; line-height: 1.5; }
-
-  .result-message {
-    background: #f0f7ff; border-radius: 14px; padding: 18px;
-    margin-bottom: 16px; text-align: left; border: 1px solid #dceeff;
-  }
-  .result-message p { font-size: 13px; color: #3a5a7a; line-height: 1.8; margin-bottom: 10px; }
-  .result-message p:last-child { margin-bottom: 0; }
-  .recommend-line {
-    font-weight: 700 !important;
-    color: #1a5ba8 !important;
-    background: #e0f0ff;
-    padding: 8px 12px;
-    border-radius: 8px;
-    display: block;
-  }
-
-  .closing-message {
-    background: #eaf3fc; border-radius: 14px; padding: 18px;
-    margin-bottom: 22px; text-align: left; border: 1px solid #d0e4f5;
-  }
-  .closing-message p { font-size: 12.5px; color: #2a4a70; line-height: 1.8; margin-bottom: 10px; }
-  .closing-message p:last-child { margin-bottom: 0; font-weight: 700; color: #1a3a6b; }
-
-  .cta-group { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
-  .cta-btn {
-    display: block; padding: 15px 18px; border-radius: 14px;
-    color: #fff; font-size: 14px; font-weight: 900; text-decoration: none;
-    letter-spacing: 0.02em; font-family: 'Noto Sans JP', sans-serif;
-    transition: transform 0.1s;
-  }
-  .cta-btn:hover { transform: translateY(-1px); }
-  .cta-btn .cta-sub { display: block; font-size: 10.5px; font-weight: 500; opacity: 0.85; margin-top: 3px; letter-spacing: 0.05em; }
-  .cta-material { background: linear-gradient(135deg, #4a9ed8, #6cc0ec); box-shadow: 0 4px 20px rgba(74,158,216,0.35); }
-  .cta-labo { background: linear-gradient(135deg, #1a5ba8, #1a6db5); box-shadow: 0 4px 20px rgba(26,91,168,0.4); }
-
-  .note-line { font-size: 11px; color: #7a9ac0; margin-bottom: 18px; line-height: 1.6; }
-
-  .retry-btn {
-    background: transparent; border: 1.5px solid #a8c8e8; color: #5a7a9a;
-    padding: 12px 24px; border-radius: 12px; font-size: 13px; font-weight: 700;
-    cursor: pointer; width: 100%; font-family: 'Noto Sans JP', sans-serif;
-    transition: background 0.2s;
-  }
-  .retry-btn:hover { background: #f0f7ff; }
-
-  .footer {
-    text-align: center; font-size: 11px; color: #a8c0d8;
-    padding: 16px 0 20px; border-top: 1px solid #e8f0f8; margin-top: 4px;
-  }
-</style>
-</head>
-<body>
-
-<div class="bubble-container" id="bubbles"></div>
-
-<div class="card">
-  <div class="header">
-    <p class="header-sub">施術者専用セルフ診断</p>
-    <h1 class="header-title">モチが悪い原因、<br>技術だけで終わらせてない？</h1>
-    <p class="header-desc">施術前チェック診断・全12項目</p>
-  </div>
-
-  <div id="quiz-area">
-    <div class="score-bar">
-      <div class="score-text" id="score-text">0 / 12 チェック済み</div>
-      <div class="progress-outer"><div class="progress-inner" id="progress-bar"></div></div>
-    </div>
-
-    <div class="section">
-      <p class="section-title">ちゃんと対策しているのに、モチが安定しない</p>
-
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">モチが悪いお客様がいる</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">美容液を使ってもらっているのに改善しない</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">コーティングも案内しているのにバラつく</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">室温・湿度を確認しているのにモチが安定しない</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">前処理を変えて試している</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">グルーや商材を何度も見直している</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">それでも原因が分からないことがある</span>
-      </div>
-    </div>
-
-    <div class="section">
-      <p class="section-title">施術前に、ここまで見られている？</p>
-
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">お客様の飲み物や生活習慣までは聞いていない</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">来店時のむくみ・小ジワ・皮膚の薄さを見ていない</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">施術中のまぶたの動きや目の開きを記録していない</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">モチが悪かった時、施術以外の原因まで振り返れていない</span>
-      </div>
-      <div class="check-item" onclick="toggle(this)">
-        <div class="checkbox"><span class="checkmark">✓</span></div>
-        <span class="item-main">お客様によって前処理や水分の整え方を変えていない</span>
-      </div>
-    </div>
-
-    <button class="submit-btn" onclick="showResult()">結果を見る →</button>
-    <p class="submit-note" id="submit-note">チェック数：0個</p>
-  </div>
-
-  <div class="result-wrap" id="result-area">
-    <div class="score-circle-wrap">
-      <div class="score-circle" id="result-circle">
-        <span class="score-num" id="result-num">0</span>
-        <span class="score-label-sm">/ 12</span>
-      </div>
-      <div class="score-tag" id="result-tag">-</div>
-    </div>
-    <div class="result-range" id="result-range"></div>
-    <h2 class="result-label" id="result-label"></h2>
-
-    <div class="result-message" id="result-message"></div>
-
     <div class="closing-message">
-      <p>今回の診断は、モチが悪くなる原因を断定するものではありません。</p>
-      <p>ただ、技術・商材・室温湿度を整えても結果が安定しない時は、お客様の目元の状態や生活習慣まで見ることで、原因のヒントが見つかることがあります。</p>
-      <p>うるアゲ教材では、水分設計の基本を順番に学べます。うるアゲ研究室では、教材の内容に加えて、毎月の季節テーマ・症例・現場相談まで継続して見ることができます。</p>
-      <p>「モチが悪い理由が分からない」を減らし、自分で見て、考えて、お客様に伝えられるアイリストへ。</p>
+      <p><strong>診断、受けてくれてありがとう💧</strong></p>
+      <p>
+        結果に出たクセを、ひとつだけ見直すなら、<br>
+        <strong>『モチが悪い時のカウンセリング4ステップ』</strong>から読んでみて。
+      </p>
+      <p>うるアゲ研究室の中にあります。</p>
     </div>
 
     <div class="cta-group">
-      <a class="cta-btn cta-material" href="https://iu0ageee.base.shop/items/126453730" target="_blank" rel="noopener noreferrer">
-        水分設計を基礎から学ぶ
-        <span class="cta-sub">うるアゲ教材</span>
-      </a>
-      <a class="cta-btn cta-labo" href="https://iu0ageee.base.shop/items/133727147" target="_blank" rel="noopener noreferrer">
-        症例と現場相談まで学ぶ
-        <span class="cta-sub">うるアゲ研究室（LABO）</span>
+      <a
+        class="cta-btn cta-labo"
+        href="https://iu0ageee.base.shop/items/151461571"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        うるアゲ研究室はこちら👇
+        <span class="cta-sub" style="font-size: 13px; opacity: 1;">
+          買い切り 22,000円｜全部読める＋質問もOK
+        </span>
       </a>
     </div>
-    <p class="note-line">※うるアゲ研究室の会員様は、うるアゲ教材もすべて閲覧できます。</p>
 
-    <button class="retry-btn" onclick="retry()">← もう一度診断する</button>
+    <button type="button" class="retry-btn" onclick="retry()">
+      ← もう一度診断する
+    </button>
   </div>
 
   <p class="footer">うるアゲ研究室 © OBENTOUeye</p>
 </div>
 
 <script>
-  const bc = document.getElementById('bubbles');
+  const bubbleContainer = document.getElementById('bubbles');
+
   for (let i = 0; i < 12; i++) {
-    const b = document.createElement('div');
-    b.className = 'bubble';
+    const bubble = document.createElement('div');
     const size = Math.random() * 20 + 8;
-    b.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${size}px;animation-delay:${Math.random()*4}s;animation-duration:${Math.random()*4+4}s`;
-    bc.appendChild(b);
+
+    bubble.className = 'bubble';
+    bubble.style.left = `${Math.random() * 100}%`;
+    bubble.style.width = `${size}px`;
+    bubble.style.height = `${size}px`;
+    bubble.style.animationDelay = `${Math.random() * 4}s`;
+    bubble.style.animationDuration = `${Math.random() * 4 + 4}s`;
+
+    bubbleContainer.appendChild(bubble);
   }
 
+  const checkItems = document.querySelectorAll('.check-item');
+  const total = checkItems.length;
   let count = 0;
-  const TOTAL = 12;
 
-  function toggle(el) {
-    el.classList.toggle('active');
+  function updateScore() {
     count = document.querySelectorAll('.check-item.active').length;
-    document.getElementById('score-text').textContent = `${count} / ${TOTAL} チェック済み`;
-    document.getElementById('progress-bar').style.width = `${(count/TOTAL)*100}%`;
-    document.getElementById('submit-note').textContent = `チェック数：${count}個`;
+    document.getElementById('score-text').textContent =
+      `${count} / ${total} チェック済み`;
+    document.getElementById('progress-bar').style.width =
+      `${(count / total) * 100}%`;
+    document.getElementById('submit-note').textContent =
+      `チェック数：${count}個`;
+  }
+
+  function toggle(item) {
+    item.classList.toggle('active');
+    updateScore();
   }
 
   const results = [
     {
-      min: 0, max: 3,
-      range: "0〜3個",
-      tag: "技術・商材中心タイプ",
-      color: "#5BA8D4",
-      label: "技術・商材中心タイプ",
+      max: 3,
+      range: '0〜3個',
+      label: '技術・商材中心タイプ',
+      color: '#5BA8D4',
       paragraphs: [
-        "今はまだ、モチの原因を技術・前処理・商材中心に考えている段階かもしれません。",
-        "もちろん技術は大切。でも、同じ施術をしてもお客様によって結果が変わるのは、目元の水分状態・生活習慣・季節変化が関係していることもあります。",
-        "まずは、来店時の目元を観察することから始めてみてください。",
-        "おすすめ：うるアゲ教材で、水分設計の基本と見るポイントを順番に学ぶ。"
+        '今はまだ、モチの原因を技術・前処理・商材中心に考えている段階かもしれません。',
+        'もちろん技術は大切。でも、同じ施術をしてもお客様によって結果が変わるのは、目元の水分状態・生活習慣・季節変化が関係していることもあります。',
+        'まずは、来店時の目元を観察することから始めてみてください。'
       ]
     },
     {
-      min: 4, max: 7,
-      range: "4〜7個",
-      tag: "頑張っているのに原因迷子タイプ",
-      color: "#3A7DC9",
-      label: "頑張っているのに原因迷子タイプ",
+      max: 7,
+      range: '4〜7個',
+      label: '頑張っているのに原因迷子タイプ',
+      color: '#3A7DC9',
       paragraphs: [
-        "美容液・コーティング・前処理・室温湿度まで、すでに色々と工夫されています。",
-        "それでもモチが安定しないのは、対策が足りないのではなく、原因と対策がまだつながっていない可能性があります。",
-        "目元の状態、生活習慣、施術中のサインまで一緒に見ると、原因の切り分けがしやすくなります。",
-        "おすすめ：うるアゲ教材で基本を整理しながら、うるアゲ研究室で季節ごとの症例や現場相談を見る。"
+        '美容液・コーティング・前処理・室温湿度まで、すでに色々と工夫されています。',
+        'それでもモチが安定しないのは、対策が足りないのではなく、原因と対策がまだつながっていない可能性があります。',
+        '目元の状態、生活習慣、施術中のサインまで一緒に見ると、原因の切り分けがしやすくなります。'
       ]
     },
     {
-      min: 8, max: 12,
-      range: "8個以上",
-      tag: "水分設計が必要な実践タイプ",
-      color: "#1A5BA8",
-      label: "水分設計が必要な実践タイプ",
+      max: 12,
+      range: '8個以上',
+      label: '水分設計が必要な実践タイプ',
+      color: '#1A5BA8',
       paragraphs: [
-        "すでにたくさん工夫しているからこそ、技術や商材だけでは説明できない違和感に気づいている段階です。",
-        "ここから必要なのは、新しい商材を増やすことより、施術前に何を見るか・何を聞くか・施術にどう反映するか・お客様にどう伝えるか、をつなげること。",
-        "水分設計を取り入れると、「なんとなくモチが悪い」を減らし、自分で原因を考えられるようになります。",
-        "おすすめ：うるアゲ研究室で、症例・季節変化・現場相談を継続的に学ぶ。"
+        'すでにたくさん工夫しているからこそ、技術や商材だけでは説明できない違和感に気づいている段階です。',
+        'ここから必要なのは、新しい商材を増やすことより、施術前に何を見るか・何を聞くか・施術にどう反映するか・お客様にどう伝えるか、をつなげること。',
+        '水分設計を取り入れると、「なんとなくモチが悪い」を減らし、自分で原因を考えられるようになります。'
       ]
     }
   ];
 
   function showResult() {
-    const r = results.find(x => count >= x.min && count <= x.max);
-    document.getElementById('result-num').textContent = count;
-    document.getElementById('result-circle').style.borderColor = r.color;
-    document.getElementById('result-tag').textContent = r.tag;
-    document.getElementById('result-tag').style.background = r.color;
-    document.getElementById('result-range').textContent = r.range;
-    document.getElementById('result-range').style.color = r.color;
-    document.getElementById('result-label').textContent = r.label;
+    const result = results.find(entry => count <= entry.max);
 
-    const msgEl = document.getElementById('result-message');
-    msgEl.innerHTML = '';
-    r.paragraphs.forEach((text, i) => {
-      const p = document.createElement('p');
-      p.textContent = text;
-      if (i === r.paragraphs.length - 1) p.classList.add('recommend-line');
-      msgEl.appendChild(p);
-    });
+    document.getElementById('result-num').textContent = count;
+    document.getElementById('result-circle').style.borderColor = result.color;
+
+    const tag = document.getElementById('result-tag');
+    tag.textContent = result.label;
+    tag.style.background = result.color;
+
+    const range = document.getElementById('result-range');
+    range.textContent = result.range;
+    range.style.color = result.color;
+
+    document.getElementById('result-label').textContent = result.label;
+
+    const message = document.getElementById('result-message');
+    message.replaceChildren();
+
+    for (const text of result.paragraphs) {
+      const paragraph = document.createElement('p');
+      paragraph.textContent = text;
+      message.appendChild(paragraph);
+    }
 
     document.getElementById('quiz-area').style.display = 'none';
     document.getElementById('result-area').style.display = 'block';
@@ -417,13 +132,11 @@
   }
 
   function retry() {
-    document.querySelectorAll('.check-item').forEach(el => el.classList.remove('active'));
-    count = 0;
-    document.getElementById('score-text').textContent = '0 / 12 チェック済み';
-    document.getElementById('progress-bar').style.width = '0%';
-    document.getElementById('submit-note').textContent = 'チェック数：0個';
-    document.getElementById('quiz-area').style.display = 'block';
+    checkItems.forEach(item => item.classList.remove('active'));
+    updateScore();
+
     document.getElementById('result-area').style.display = 'none';
+    document.getElementById('quiz-area').style.display = 'block';
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 </script>
